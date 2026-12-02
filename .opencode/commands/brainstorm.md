@@ -18,7 +18,7 @@ User feature idea: `$ARGUMENTS`
 ## Protocol
 
 1. **Restate** the idea in one sentence. Confirm with user.
-2. **Research** the codebase if needed (`grep`, `glob`, `read`) to check existing patterns, conflicts, reusable pieces. Keep it bounded.
+2. **Research** the codebase whenever the idea touches existing code - dispatch the built-in `explore` subagent via the `task` tool to check existing patterns, conflicts, reusable pieces. Parent reads only the explorer's summary; do not duplicate grep/read work in the main thread. At most 5 targeted reads there, to confirm a detail the summary points to; for anything broader, dispatch another focused `explore`.
 3. **Propose 2-3 approaches** (variable - typically 3, but use 2 if the space is narrow or 4 if genuinely distinct branches exist). Each proposal:
    - **Approach name** (short)
    - **How it works** (2-3 sentences)
