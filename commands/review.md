@@ -1,64 +1,46 @@
 ---
-description: Phase 4 — parallel multi-angle review (security, refactor, bugs) of the diff vs a base branch, aggregated report with severity
+description: Phase 4 — parallel security, refactor and bug review of the branch diff against a base branch, verified and aggregated into one severity-ranked report
 argument-hint: <base-branch>
 disable-model-invocation: true
-allowed-tools: Bash(git branch --show-current), Bash(git rev-parse:*)
+allowed-tools: Bash(git branch --show-current), Bash(git status --short), Bash(git rev-parse:*), Bash(git diff:*), Bash(git log:*)
 ---
 
 # Review
 
-**Announce first:** start your response with the literal line `**[nedflow:review] Phase 4: Review**` so the user sees the command fired.
+Start your reply with the line `**[nedflow:review] Phase 4: Review**`.
 
-Spawn three review sub-agents in parallel. Aggregate findings by severity into `.claude/reviews/<current-branch>-<date>.md`.
+Three specialised reviewers read the branch diff in parallel. You check their serious findings against the code and write one report to `.claude/reviews/`.
 
 ## Input
 
-`$ARGUMENTS` — base branch (required, e.g. `main`, `origin/develop`). No default — user must specify.
-
-If missing: ask the user once, then abort if still missing. Do not assume.
+`$ARGUMENTS` — the base branch (e.g. `main`, `origin/develop`). It is required and has no default: a review against the wrong base is worse than no review. If it is empty, ask for it and stop — spawn nothing and write nothing until the user has answered.
 
 ## Protocol
 
-1. **Resolve scope**:
-   - Current branch: `git branch --show-current` (empty means detached HEAD — then use `git rev-parse --short HEAD` in the report name)
-   - Diff range: `$ARGUMENTS...HEAD`
-   - Verify base exists: `git rev-parse --verify $ARGUMENTS` — abort with message if it fails.
-2. **Track progress:** create three tasks — one `TaskCreate` call each, all in a single message — with `subject`: `Security review`, `Refactor review`, `Bug hunt` (and a matching `activeForm`). If task tools are unavailable, skip tracking.
-3. **Mark all three `in_progress`** via `TaskUpdate` (`taskId`, `status`) — they run in parallel.
-4. **Spawn 3 sub-agents IN PARALLEL** (single message, three `Agent` tool calls):
-   - `subagent_type: "nedflow:security-reviewer"`
-   - `subagent_type: "nedflow:refactor-reviewer"`
-   - `subagent_type: "nedflow:bug-hunter"`
-   As each returns, `TaskUpdate` the matching task → `completed`.
-5. **Each sub-agent receives this prompt shape**:
+1. **Scope.**
+   - `git rev-parse --verify <base>` — if it fails, say so and stop.
+   - `git branch --show-current` — empty means detached HEAD; use `git rev-parse --short HEAD` as the branch name.
+   - `git diff <base>...HEAD --stat` and `git log <base>..HEAD --oneline` — an empty diff means there is nothing to review: say so and stop.
+   - `git status --short` — uncommitted changes are outside the diff; if there are any, note in the report that they were not reviewed.
+2. **Dispatch** the three reviewers in a single message so they run concurrently — `subagent_type` `nedflow:security-reviewer`, `nedflow:refactor-reviewer` and `nedflow:bug-hunter` — each with this prompt (their own instructions define scope, method and output format):
    ```
-   Review the diff of the current branch vs base `<base>`.
-
-   Commands to run:
-   - git diff <base>...HEAD
-   - git diff <base>...HEAD --stat
-   - git log <base>..HEAD --oneline
-
-   Focus: <security | refactor | bugs> only. Do NOT comment on other categories.
-
-   For each finding, output exactly:
-   - [<CRITICAL|HIGH|MEDIUM|LOW>] <path>:<line> — <one-line problem> → <concrete fix>
-
-   If none: output exactly `NO FINDINGS`.
-
-   Return the raw finding list. No preamble.
+   Review the current branch against base `<base>` (diff range `<base>...HEAD`).
    ```
-6. **Collect results**. Merge into a single report, grouped by severity (CRITICAL → HIGH → MEDIUM → LOW). Within each group, group by category (security / refactor / bugs).
-7. **Write** `.claude/reviews/<branch>-YYYY-MM-DD.md` (replace `/` in the branch name with `-`, e.g. `feat-login-2026-01-31.md`). Create `.claude/reviews/` if absent.
+   Wait for all three reports before going on.
+3. **Verify.** For every CRITICAL and HIGH finding, read the cited code and check the claim. Drop what does not hold, correct a wrong location or a clearly wrong severity, and merge findings that describe the same problem (keep the highest severity). MEDIUM and LOW pass through as reported. Count what you dropped.
+4. **Write** `.claude/reviews/<branch>-YYYY-MM-DD.md` (a `/` in the branch name becomes `-`, e.g. `feat-login-2026-01-31.md`). The report stays local: do not stage or commit it.
 
 ## Report format
+
+Omit a severity section that has no findings.
 
 ```markdown
 # Review: <branch> vs <base>
 
 **Date:** YYYY-MM-DD
-**Commits:** <N> (`git log <base>..HEAD --oneline` output)
+**Commits:** <N>
 **Files changed:** <N>
+**Not reviewed:** <uncommitted changes, if any — otherwise omit this line>
 
 ## Summary
 
@@ -66,6 +48,7 @@ If missing: ask the user once, then abort if still missing. Do not assume.
 - HIGH: <count>
 - MEDIUM: <count>
 - LOW: <count>
+- Dropped after verification: <count>
 
 ## CRITICAL
 
@@ -79,14 +62,6 @@ If missing: ask the user once, then abort if still missing. Do not assume.
 
 ...
 
-## MEDIUM
-
-...
-
-## LOW
-
-...
-
 ## No findings
 
 - <category>: clean
@@ -94,4 +69,4 @@ If missing: ask the user once, then abort if still missing. Do not assume.
 
 ## Exit
 
-Print the report path. If any CRITICAL or HIGH, recommend user address before merge. If clean, recommend merge.
+Print the report path and the severity counts. With any CRITICAL or HIGH finding, list them in one line each and recommend fixing them before merge. Otherwise say the branch is clear to merge.
