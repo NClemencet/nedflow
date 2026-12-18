@@ -155,7 +155,7 @@ Protocol:
    - Verify: run the exact verify command from the plan.
    - Commit only the files touched by that task. Do not stage the plan file.
    - Mark the tracker entry complete.
-4. Pause between tasks unless the user requested automatic execution.
+4. Run the tasks back to back. Do not pause between tasks; stop only on a failure you cannot resolve.
 5. After all tasks are complete:
    - Optionally tick the plan checkboxes in the local plan file.
    - Do not stage or commit the plan file; `.codex/nedflow/` and `.claude/` may be gitignored by the consumer repository.

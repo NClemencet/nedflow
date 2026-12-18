@@ -44,7 +44,7 @@ Dispatch each plan task to a fresh `tdd-executor` subagent. One task -> one comm
    6. **On success:** update the matching todo entry -> `status: completed`.
    7. **If subagent reported blocker**: stop. Leave tracker entry `in_progress`. Surface to user. Do not dispatch next task.
    8. **If verification fails** (wrong files, plan file accidentally staged): one corrective subagent with a focused prompt. If it fails again, stop and surface. Tracker stays `in_progress`.
-4. **Between tasks**: by default pause and let user say `continue` unless they requested non-stop (`--auto` or explicit).
+4. **Between tasks**: go straight to the next task. Do not pause or ask for confirmation; stop only on a blocker or a failed verification.
 5. **End (all tracker entries completed)**:
    1. Optionally tick every `- [ ]` -> `- [x]` in the local plan file.
    2. Do not stage or commit the plan file; `.claude/` may be gitignored by the consumer repository.

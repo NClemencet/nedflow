@@ -1,15 +1,15 @@
 ---
-description: Targeted bug investigation and fix. Short-circuits brainstorm/plan. Writes a failing unit test when reproducible, then drives a fix via the tdd-executor agent.
+description: Bug fast path — find the root cause, capture it in a failing test when possible, fix it through the tdd-executor agent, one commit
 argument-hint: <bug description>
 disable-model-invocation: true
-allowed-tools: Bash(git branch --show-current), Bash(git status --short)
+allowed-tools: Bash(git branch --show-current), Bash(git status --short), Bash(git log:*), Bash(git show:*)
 ---
 
 # Debugging
 
-**Announce first:** start your response with the literal line `**[nedflow:debugging] Debug**` so the user sees the command fired.
+Start your reply with the line `**[nedflow:debugging] Debug**`.
 
-Fast path for bugs. Investigate → reproduce → red test → green fix → commit.
+Fast path for one bug: investigate → root cause → failing test → fix → verify. No brainstorm, no plan file.
 
 ## Context
 
@@ -18,60 +18,51 @@ Fast path for bugs. Investigate → reproduce → red test → green fix → com
 
 ## Input
 
-`$ARGUMENTS` — bug description, ideally with repro steps, expected vs actual, error messages.
+`$ARGUMENTS` — the bug: symptoms, repro steps, expected vs actual behaviour, error output.
 
 ## Protocol
 
-0. **Track progress:** after the clarify step (if any), create four tasks — one `TaskCreate` call each, all in a single message — with `subject`: `Investigate`, `Reproduce in test`, `Fix`, `Verify` (and a matching `activeForm`, e.g. `Investigating`). Move each through `in_progress` → `completed` with `TaskUpdate` (`taskId`, `status`) as you go. If the bug is not reproducible in code (step 4), mark `Reproduce in test` `completed` and say why in your reply. If task tools are unavailable, skip tracking.
-1. **Clarify** (only if essential): use `AskUserQuestion` for bounded axes — e.g., reproducibility (always / intermittent / unknown), surface (logic / UI / network / build), severity (blocker / regression / minor). Free-text only for raw repro steps or error output. One round max.
-2. **Investigate** — dispatch the built-in `Explore` agent (`subagent_type: "Explore"`, `model: "haiku"`) to gather context. Prompt shape:
+1. **Clarify only if you cannot start.** If the report lacks something essential (no repro, no error, no expected behaviour), ask once with `AskUserQuestion`: options for bounded axes (always / intermittent, which surface), free text for repro steps or logs. Otherwise go.
+2. **Investigate.** Dispatch the built-in `Explore` agent (`subagent_type: "Explore"`, `model: "haiku"`) to locate the code:
    ```
-   Investigate this bug for the main agent. Do NOT propose a fix.
+   Locate the code behind this bug. Do not propose a fix and do not modify files.
 
-   Bug: <description from $ARGUMENTS>
-   Suspected error strings / symbols: <list>
+   Bug: <description>
+   Error strings / symbols: <list>
 
-   Steps:
-   - Grep for the error strings, function names, suspect symbols.
-   - Read the relevant files (return file:line refs, not full dumps).
-   - Run `git log --oneline -- <suspect file>` for recent touches; flag commits in the last 30 days.
-   - If the diff smells like a regression, name the candidate commit(s) — do not bisect.
+   - Grep for the error strings, function names and suspect symbols.
+   - Run `git log --oneline -10 -- <suspect file>` and flag commits from the last 30 days.
 
-   Do not modify files. Return under 250 words: suspected root cause locations (`path:line`), recent commits worth checking, files the main agent should read in full.
+   Return under 250 words: suspect locations (`path:line`), recent commits worth a look, files I should read in full.
    ```
-   Parent reads only the explorer's summary; do not duplicate Grep/Read in the main thread.
-   If a regression is suspected, propose `git bisect` to the user — do not run without approval.
-3. **Root cause** — state it in one sentence before writing any code. If unclear, investigate more. Do not guess-fix.
-4. **Reproduce in a unit test**:
-   - **If the bug is reproducible as a unit/integration test** (logic error, wrong output, boundary, state): write a failing test that captures the exact wrong behaviour. This is the RED step.
-   - **If not reproducible in code** (UI-only race, intermittent network, environmental): document the investigation and manual repro in `.claude/plans/YYYY-MM-DD-<slug>.debugging.md`, then proceed to fix without an automated test. Note the gap explicitly in the commit body. The debugging note stays local: do not stage or commit it.
-5. **Fix via sub-agent**:
-   - Spawn the `nedflow:tdd-executor` agent (`subagent_type: "nedflow:tdd-executor"`) with the failing test already in place (or without, if non-reproducible). Prompt:
-     ```
-     Fix the bug described below. <If test exists:> A failing test at <path> captures it.
+   Then read the pinpointed code yourself — the explorer locates, you diagnose. For anything broader, dispatch another focused `Explore` rather than wandering the repo in the main thread.
+3. **Root cause.** State it in one sentence before changing anything. If you cannot, keep investigating: a fix for a symptom is not a fix. If it looks like a regression, name the candidate commit; offer `git bisect`, but run it only if the user agrees.
+4. **Reproduce.**
+   - Reproducible in a test (wrong output, boundary, state): write the failing test, run it, and confirm it fails because of the bug.
+   - Not reproducible in a test (UI-only, timing, environment): write the investigation and the manual repro steps to `.claude/plans/YYYY-MM-DD-<slug>.debugging.md`. That note is local — never stage or commit it.
+5. **Fix.** Dispatch `nedflow:tdd-executor` (`subagent_type: "nedflow:tdd-executor"`) with a self-contained fix brief — it sees none of this conversation:
+   ```
+   Fix brief — bug fix.
 
-     Bug: <root cause sentence>
-     Expected: <behaviour>
-     Actual: <behaviour>
-
-     Steps:
-     1. <If test:> Run the failing test, verify it fails for the stated reason.
-     2. Write the minimum fix.
-     3. Run the test (if any) and full relevant suite. All green.
-     4. Commit: `fix(<scope>): <imperative description>`
-
-     No Co-Authored-By. No --amend. Return summary, commit SHA, any regression risk.
-     ```
-6. **Verify**: parent runs `git log -1` and full test suite again.
-7. **Regression watch**: if bug suggests a pattern, grep for similar constructs elsewhere. Report without fixing — that is a follow-up task, not part of this fix.
+   Root cause: <one sentence, with path:line>
+   Expected: <behaviour>
+   Actual: <behaviour>
+   Failing test: <path, test name and the command that runs it> | none — not reproducible in a test because <reason>
+   Suite to run: <command>
+   Commit message: fix(<scope>): <imperative description>
+   Commit body: <only without a test: "no automated test: <reason>">
+   ```
+   Wait for its report.
+6. **Verify.** `git log -1 --format=%H%n%s` and `git show --stat --format= HEAD` match the brief, then run the new test and the suite yourself. The executor's report says what it intended; this is what happened.
+7. **Look for siblings.** If the root cause is a pattern likely repeated elsewhere, grep for it and list the locations. Report them — fixing them is a separate change.
 
 ## Output
 
-Commit SHA + one-sentence summary. If non-reproducible, include the `.claude/plans/*.debugging.md` path.
+Root cause in one sentence, commit SHA, the test added (or the `.debugging.md` path and why there is no test), and sibling locations if any.
 
 ## Rules
 
-- Prefer `AskUserQuestion` over free-text whenever choices are discrete. Batch related questions (max 4) in a single call.
-- One bug → one commit. No drive-by cleanup.
-- Never disable or delete the failing test once green.
-- If root cause is unclear, investigate more — do not ship a fix for a symptom.
+- One bug, one commit. No drive-by cleanup.
+- Commit on the current branch as it is, even when it is the default branch. Never create or switch branches: the user chooses where the work goes before running this command.
+- Commits follow nedflow's contract, which the `nedflow-commit-check` hook enforces: conventional subject, no `Co-Authored-By` trailer, never `--amend`, never `--no-verify`. A commit without a trailer is the intended result — do not flag it or offer to add one. A rejected commit is fixed at its cause and committed again.
+- The reproducing test stays in the suite once green.
