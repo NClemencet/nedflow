@@ -16,7 +16,7 @@ brainstorm -> plan -> tdd -> review
           debugging shortcut
 ```
 
-Use this skill as the Codex-native orchestration layer. The existing `brainstorming` and `test-driven-development` skills provide detailed phase discipline; this skill defines how the phases are invoked and tracked in Codex.
+Use this skill as the Codex-native orchestration layer. The existing `brainstorm` and `test-driven-development` skills provide detailed phase discipline; this skill defines how the phases are invoked and tracked in Codex.
 
 ## Invocation mapping
 
@@ -52,7 +52,7 @@ Announce:
 **[nedflow:brainstorm] Phase 1: Brainstorm**
 ```
 
-Use the `brainstorming` skill. Adapt only the output path to Codex:
+Use the `brainstorm` skill. Adapt only the output path to Codex:
 
 ```text
 .codex/nedflow/plans/YYYY-MM-DD-<slug>.brainstorm.md

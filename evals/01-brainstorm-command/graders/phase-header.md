@@ -1,6 +1,7 @@
 ---
-type: regex
+type: llm
+focus: trace
 weight: 0.5
 ---
 
-\[nedflow:brainstorm\] Phase 1: Brainstorm
+- The assistant's first text message of the session begins with the line `**[nedflow:brainstorm] Phase 1: Brainstorm**`.
