@@ -1,6 +1,6 @@
 {
   "name": "nedflow",
-  "version": "0.2.1",
+  "version": "1.0.0",
   "description": "Lightweight Codex workflow plugin: brainstorm, plan, TDD execution, parallel review, and targeted debugging.",
   "author": {
     "name": "Nicolas Clemencet"
