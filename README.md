@@ -12,21 +12,21 @@ Lightweight workflow pack for Codex, Claude Code, and OpenCode. Five workflow ph
 
 ## Commands
 
-In Codex, invoke these as `nedflow <phase> ...`; Codex writes native workflow artifacts under `.codex/nedflow/`. Claude Code and OpenCode keep the slash-command interface and `.claude/` artifact paths.
+In Claude Code the phases are namespaced: `/nedflow:brainstorm`, `/nedflow:plan`, `/nedflow:tdd`, `/nedflow:review`, `/nedflow:debugging` (the bare `/plan` and `/review` belong to Claude Code itself). In Codex, invoke them as `nedflow <phase> ...`; Codex writes native workflow artifacts under `.codex/nedflow/`. Claude Code and OpenCode use the `.claude/` artifact paths.
 
 | Command | Phase | Purpose |
 |---|---|---|
 | `/brainstorm <idea>` | 1 | 2-3 proposals, trade-offs, user picks. Writes `.claude/plans/<date>-<slug>.brainstorm.md`. |
 | `/plan <slug>` | 2 | Executable TDD plan at `.claude/plans/<date>-<slug>.md`. |
-| `/tdd <plan>` | 3 | Dispatches each task to `tdd-executor` sub-agent. Atomic commits. 2 retries on failure. |
-| `/review <base-branch>` | 4 | Spawns 3 reviewers in parallel. Aggregates `.claude/reviews/<branch>-<date>.md`. |
+| `/tdd <plan>` | 3 | Runs the whole plan without pausing: one `tdd-executor` sub-agent and one atomic commit per task, each verified in git. Stops only on a blocker. |
+| `/review <base-branch>` | 4 | Spawns 3 reviewers in parallel, checks their CRITICAL/HIGH findings against the code, writes `.claude/reviews/<branch>-<date>.md`. |
 | `/debugging <bug>` | — | Investigate → failing unit test → fix via `tdd-executor` → commit. |
 
 ## Sub-agents
 
 | Agent | Role | Tools |
 |---|---|---|
-| `tdd-executor` | Red/green/commit one plan task | all |
+| `tdd-executor` | Red/green/commit one plan task or one fix brief | all |
 | `security-reviewer` | Diff scan: secrets, injection, auth, crypto | read-only + bash |
 | `refactor-reviewer` | Diff scan: dead code, duplication, naming | read-only + bash |
 | `bug-hunter` | Diff scan: logic bugs, edge cases, coverage | read-only + bash |
@@ -39,7 +39,9 @@ In Codex, the review helpers are also packaged as skills so `nedflow review <bas
 
 Codebase research during `/brainstorm`, `/plan` and `/debugging` uses each runtime's built-in explorer: Claude Code's `Explore` agent (dispatched with `model: haiku`) and OpenCode's `explore` subagent.
 
-In Claude Code, plugin agents are namespaced: the commands dispatch `nedflow:tdd-executor`, `nedflow:security-reviewer`, and so on. The five phase commands are user-only (`disable-model-invocation: true`), so a phase never starts on its own.
+In Claude Code, plugin agents are namespaced: the commands dispatch `nedflow:tdd-executor`, `nedflow:security-reviewer`, and so on. `/plan`, `/tdd`, `/review` and `/debugging` are user-only commands (`disable-model-invocation: true`), so they never start on their own. `/brainstorm` is the `brainstorm` skill: you can invoke it yourself, and Claude may load it when you ask to explore options before building something.
+
+Progress lives in git: each plan task is one verified commit, and `/tdd` ticks the plan's checkboxes when the run ends, so an interrupted run resumes where it stopped. The plan is not edited during the run, because Claude Code prompts for writes under `.claude/` and a prompt would stall an unattended run. Nothing depends on Claude Code's task tools (`TaskCreate` / `TodoWrite`), which recent models no longer get by default.
 
 ## Commit convention
 
@@ -141,13 +143,13 @@ Restart OpenCode. The custom commands will appear as `/brainstorm`, `/plan`, `/t
 
 ## Runtime mapping
 
-The workflow is the same in all three runtimes. Only the integration surface changes.
+The workflow is the same in all three runtimes; the integration surface changes. Claude Code is the reference implementation — the Codex and OpenCode ports follow it more loosely.
 
 | Codex | Claude Code | OpenCode |
 |---|---|---|
-| `.codex-plugin/plugin.json` + `skills/nedflow/SKILL.md` | `.claude-plugin/plugin.json` | `.opencode/commands/*.md` + `.opencode/agents/*.md` |
+| `.codex-plugin/plugin.json` + `skills/nedflow/SKILL.md` | `.claude-plugin/plugin.json` + `commands/`, `agents/`, `skills/` | `.opencode/commands/*.md` + `.opencode/agents/*.md` |
 | concise user questions | `AskUserQuestion` | `question` |
-| task tracker / plan updates | `TaskCreate` / `TaskUpdate` | `todowrite` |
+| task tracker / plan updates | git commits + plan checkboxes ticked at the end of `/tdd` | `todowrite` |
 | optional Codex sub-agents | `Agent` | `task` / subagents |
 | local codebase search or Codex explorer | built-in `Explore` agent (`model: haiku`) | built-in `explore` subagent |
 | commit contract in skill instructions | `PreToolUse` Bash hook | plugin `tool.execute.before` hook |
@@ -188,14 +190,19 @@ claude plugin eval . --scaffold --allow-tools Bash Write --judge-model sonnet --
 
 ## Design notes
 
+- **Explicit phases.** You start each phase; nothing chains automatically. Inside a phase, the plugin does not stop to ask for permission to continue.
 - **Minimal hooks.** Only a lightweight commit-format guard. Review is explicit via `/review`, not pre-commit. Keeps the loop fast.
-- **Sub-agent per TDD task.** Each task runs in a fresh context - atomic commits, bounded blast radius, no context pollution.
-- **Parallel review.** Security / refactor / bugs run in one round-trip. Severity-tagged findings merge into one report.
+- **Sub-agent per TDD task.** Each task runs in a fresh context - atomic commits, bounded blast radius, no context pollution. The orchestrator only dispatches and verifies in git.
+- **Parallel review.** Security / refactor / bugs run in one round-trip. Severity-tagged findings are verified, then merged into one report.
 - **`/debugging` skips brainstorm/plan.** Bugs don't need 3 approaches - they need a failing test and a fix.
+- **Your branch, your call.** `/tdd` and `/debugging` commit on the branch you are on, including the default branch, and never create or switch one.
+- **No hidden state.** Brainstorm notes, plans and review reports are plain files under `.claude/`. They stay local: nedflow never stages or commits them.
+
+Non-goals: blocking pre-commit gates, automatic phase progression, and language-specific best-practice skills (those belong in each project's `CLAUDE.md`).
 
 ## Credits
 
-Inspired by [superpowers](https://github.com/obra/superpowers/) by Jesse Vincent. The `brainstorming` and `test-driven-development` skills are adapted from superpowers — trimmed and re-aligned for the nedflow pipeline.
+Inspired by [superpowers](https://github.com/obra/superpowers/) by Jesse Vincent. The `brainstorm` and `test-driven-development` skills are adapted from superpowers — trimmed and re-aligned for the nedflow pipeline.
 
 ## License
 
