@@ -39,7 +39,7 @@ Fast path for one bug: investigate → root cause → failing test → fix → v
 3. **Root cause.** State it in one sentence before changing anything. If you cannot, keep investigating: a fix for a symptom is not a fix. If it looks like a regression, name the candidate commit; offer `git bisect`, but run it only if the user agrees.
 4. **Reproduce.**
    - Reproducible in a test (wrong output, boundary, state): write the failing test, run it, and confirm it fails because of the bug.
-   - Not reproducible in a test (UI-only, timing, environment): write the investigation and the manual repro steps to `.claude/plans/YYYY-MM-DD-<slug>.debugging.md`. That note is local — never stage or commit it.
+   - Not reproducible in a test (UI-only, timing, environment): write the investigation and the manual repro steps to `.claude/plans/YYYY-MM-DD-<slug>.debugging.md` — slug: 3-5 words naming the bug, lowercase kebab-case; if that file already exists, choose a more specific slug rather than overwrite it. That note is local — never stage or commit it.
 5. **Fix.** Dispatch `nedflow:tdd-executor` (`subagent_type: "nedflow:tdd-executor"`) with a self-contained fix brief — it sees none of this conversation:
    ```
    Fix brief — bug fix.

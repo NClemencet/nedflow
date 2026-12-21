@@ -31,7 +31,7 @@ The idea: `$ARGUMENTS` — if that is empty, the user's latest request.
 
 ## Output file
 
-- Slug: 3-5 words from the feature, lowercase kebab-case.
+- Slug: 3-5 words from the feature, lowercase kebab-case. It names the task for the rest of the pipeline — the plan and the review report are filed under it — so it has to be new: check with `Glob` (`.claude/plans/*-<slug>.*`), and if a file already uses it, choose a more specific slug. Nothing in `.claude/plans/` gets overwritten: the directory is rarely committed, so a replaced file is lost.
 - Path: `.claude/plans/YYYY-MM-DD-<slug>.brainstorm.md`, with today's date.
 - The file is local: never stage or commit it (`.claude/` is often gitignored).
 

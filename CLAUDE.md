@@ -76,8 +76,12 @@ Claude Code auto-discovers `commands/`, `agents/`, `skills/`, `hooks/hooks.json`
 .claude/plans/YYYY-MM-DD-<slug>.brainstorm.md   ← /brainstorm output
 .claude/plans/YYYY-MM-DD-<slug>.md               ← /plan output
 .claude/plans/YYYY-MM-DD-<slug>.debugging.md     ← /debugging (non-reproducible bugs only)
-.claude/reviews/<branch>-YYYY-MM-DD.md           ← /review aggregation
+.claude/reviews/YYYY-MM-DD-<slug>.md             ← /review aggregation
 ```
+
+The slug is the task's identity, and every artifact carries it. `/brainstorm` creates it and checks that it is unused in `.claude/plans/`; `/plan` reuses it; `/tdd` hands it on (`/nedflow:review <base-branch> <slug>`); `/review` takes it as an optional second argument and otherwise falls back to the plan whose commit subjects are in the diff. A branch name is not a task — a long-lived branch such as `dev` carries many — so no artifact is named after the branch.
+
+No phase overwrites an existing artifact: `.claude/` is rarely committed, so a replaced file is lost. A taken name gets a more specific slug (brainstorm, debugging note) or a `-2`, `-3` suffix (review report). The one exception is `/plan` replacing its own earlier draft, after reading it, when none of its tasks has run.
 
 ### Commit hook
 

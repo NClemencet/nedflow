@@ -19,8 +19,10 @@ In Claude Code the phases are namespaced: `/nedflow:brainstorm`, `/nedflow:plan`
 | `/brainstorm <idea>` | 1 | 2-3 proposals, trade-offs, user picks. Writes `.claude/plans/<date>-<slug>.brainstorm.md`. |
 | `/plan <slug>` | 2 | Executable TDD plan at `.claude/plans/<date>-<slug>.md`. |
 | `/tdd <plan>` | 3 | Runs the whole plan without pausing: one `tdd-executor` sub-agent and one atomic commit per task, each verified in git. Stops only on a blocker. |
-| `/review <base-branch>` | 4 | Spawns 3 reviewers in parallel, checks their CRITICAL/HIGH findings against the code, writes `.claude/reviews/<branch>-<date>.md`. |
+| `/review <base-branch> [slug]` | 4 | Spawns 3 reviewers in parallel, checks their CRITICAL/HIGH findings against the code, writes `.claude/reviews/<date>-<slug>.md`. |
 | `/debugging <bug>` | — | Investigate → failing unit test → fix via `tdd-executor` → commit. |
+
+The slug chosen at `/brainstorm` names the task through the whole pipeline: the brainstorm note, the plan and the review report all carry it, so several tasks on one branch on the same day never share a file name. `/review` finds the slug on its own (from the plan whose commits are in the diff) when it is not given. Existing artifacts are never overwritten — a second review of the same task that day is written to `<date>-<slug>-2.md`.
 
 ## Sub-agents
 
@@ -81,7 +83,7 @@ The Codex entrypoint is the `nedflow` skill. Ask Codex for any phase with:
 nedflow brainstorm <feature idea>
 nedflow plan <slug or feature>
 nedflow tdd <plan path or slug>
-nedflow review <base-branch>
+nedflow review <base-branch> [slug]
 nedflow debugging <bug description>
 ```
 

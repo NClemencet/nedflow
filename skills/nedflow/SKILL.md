@@ -200,10 +200,10 @@ NO FINDINGS
 6. Write:
 
 ```text
-.codex/nedflow/reviews/<branch>-YYYY-MM-DD.md
+.codex/nedflow/reviews/YYYY-MM-DD-<slug>.md
 ```
 
-Replace `/` in the branch name with `-` (e.g. `feat-login-2026-01-31.md`).
+`<slug>` is the task under review: the slug given after the base branch, otherwise the slug of the most recent plan whose commit subjects appear in `git log <base>..HEAD --oneline`, otherwise 3-5 words from the commits. Never overwrite an existing report: if the name is taken, append `-2`, `-3`, ...
 
 Report format:
 

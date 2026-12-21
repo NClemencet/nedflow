@@ -7,11 +7,11 @@ agent: build
 
 **Announce first:** start your response with the literal line `**[nedflow:review] Phase 4: Review**` so the user sees the command fired.
 
-Spawn three review subagents in parallel. Aggregate findings by severity into `.claude/reviews/<current-branch>-<date>.md`.
+Spawn three review subagents in parallel. Aggregate findings by severity into `.claude/reviews/<date>-<slug>.md`, named after the task under review.
 
 ## Input
 
-`$ARGUMENTS` - base branch (required, for example `main` or `origin/develop`). No default - user must specify.
+`$ARGUMENTS` - base branch (required, for example `main` or `origin/develop`), optionally followed by the task slug. No default for the base branch - user must specify.
 
 If missing: ask the user once, then abort if still missing. Do not assume.
 
@@ -19,8 +19,9 @@ If missing: ask the user once, then abort if still missing. Do not assume.
 
 1. **Resolve scope**:
    - Current branch: `git rev-parse --abbrev-ref HEAD`
-   - Diff range: `$ARGUMENTS...HEAD`
-   - Verify base exists: `git rev-parse --verify $ARGUMENTS` - abort with message if it fails.
+   - Diff range: `<base>...HEAD`
+   - Verify base exists: `git rev-parse --verify <base>` - abort with message if it fails.
+   - Task slug: the one given in `$ARGUMENTS`; otherwise the slug of the most recent plan in `.claude/plans/` whose `**Commit:**` subjects appear in `git log <base>..HEAD --oneline`; otherwise 3-5 words from the commits, lowercase kebab-case.
 2. **Track progress:** call `todowrite` with three entries: `security review`, `refactor review`, `bug hunt`. All start `status: pending`.
 3. **Mark all three `in_progress`** before dispatch.
 4. **Spawn 3 subagents IN PARALLEL** via the `task` tool:
@@ -47,7 +48,7 @@ If missing: ask the user once, then abort if still missing. Do not assume.
    Return the raw finding list. No preamble.
    ```
 6. **Collect results**. Merge into a single report, grouped by severity (CRITICAL -> HIGH -> MEDIUM -> LOW). Within each group, group by category (security / refactor / bugs).
-7. **Write** `.claude/reviews/<branch>-YYYY-MM-DD.md` (replace `/` in the branch name with `-`, e.g. `feat-login-2026-01-31.md`). Create `.claude/reviews/` if absent.
+7. **Write** `.claude/reviews/YYYY-MM-DD-<slug>.md` (today's date and the task slug, e.g. `2026-01-31-login-rate-limit.md`). Never overwrite an existing report: if the name is taken, append `-2`, `-3`, ... Create `.claude/reviews/` if absent.
 
 ## Report format
 
@@ -55,6 +56,7 @@ If missing: ask the user once, then abort if still missing. Do not assume.
 # Review: <branch> vs <base>
 
 **Date:** YYYY-MM-DD
+**Task:** <slug>
 **Commits:** <N> (`git log <base>..HEAD --oneline` output)
 **Files changed:** <N>
 

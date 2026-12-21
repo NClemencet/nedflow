@@ -52,7 +52,7 @@ Running this command is the go-ahead for the whole plan: between tasks, do not p
 Whether every task is done or the run stopped early:
 
 1. **Tick the plan**: with the `Edit` tool (not a shell command), turn `- [ ]` into `- [x]` in the plan file for the tasks whose commit you verified, so that a later run resumes in the right place. If the edit is refused, say so and move on — the commits are enough to resume.
-2. **Report** one line per task (number, title, short SHA or "not run"), then every deviation the executors reported. If all tasks are done, name the next phase: `/nedflow:review <base-branch>`.
+2. **Report** one line per task (number, title, short SHA or "not run"), then every deviation the executors reported. If all tasks are done, name the next phase: `/nedflow:review <base-branch> <slug>`, with the plan's slug filled in (its file name without the date and `.md`) so that the review report is filed under this task.
 
 ## Rules
 
