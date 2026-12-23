@@ -19,7 +19,7 @@ This phase writes one file and commits nothing. The plan lives under `.claude/` 
 ## Protocol
 
 1. **Find the brainstorm** — the most recent `.claude/plans/*-<slug>.brainstorm.md`. Read it: its chosen direction, success criteria and out-of-scope list bound the plan. If there is none, work from the conversation and say that the brainstorm was skipped.
-2. **Research.** Dispatch the built-in `Explore` agent (`subagent_type: "Explore"`, `model: "haiku"`) with specific questions: the exact file paths involved, the test framework and the command that runs tests here, import and naming conventions, whether a planned helper already exists. End its prompt with: "Do not modify files. Return ≤200 words: **Found** (`path:line` + one-line summary each), **Not found**, **Worth reading**." Work from its summary; in the main thread, at most 5 targeted reads to confirm a detail it points to — typically the signatures your tests will call. For anything broader, dispatch another focused `Explore` (independent questions in parallel, in one message).
+2. **Research.** Dispatch the built-in `Explore` agent (`subagent_type: "Explore"`, `model: "haiku"`) with specific questions: the exact file paths involved, the test framework and the command that runs tests here, import and naming conventions, whether a planned helper already exists. End its prompt with: "Do not modify files. Return ≤200 words: **Found** (`path:line` + one-line summary each), **Not found**, **Worth reading**." Then read the code the tasks build on yourself — the signatures your tests will call, the patterns to follow: the explorer locates, you judge, and the executors only know what you write. For anything broader, dispatch another focused `Explore` (independent questions in parallel, in one message).
 3. **Close the gaps.** For decisions the plan needs and neither the brainstorm nor the code settles (error-handling style, file layout, breaking-change policy), ask with one `AskUserQuestion` call — options for discrete choices, free text for names and paths. Do not invent an answer, and do not ask what the code already answers.
 4. **Write** `.claude/plans/YYYY-MM-DD-<slug>.md` from the template below — today's date, and the brainstorm's slug, which names the task through the rest of the pipeline (without a brainstorm: 3-5 words from the feature, lowercase kebab-case). If that file already exists, read it before writing: replace it only when it is an earlier draft of this same plan and none of its tasks has been executed. Otherwise keep it and write this plan under the slug `<slug>-2` — `.claude/` is rarely committed, so an overwritten file is lost.
 5. **Re-read it as the executor would**, with nothing but the file: every path exists or is created by an earlier task, every command runs as written, every test can fail before its implementation, no "TODO" or "TBD" anywhere. Fix what does not hold; if you cannot fill a section, go back to step 3 rather than making something up.
@@ -77,7 +77,7 @@ This phase writes one file and commits nothing. The plan lives under `.claude/` 
 - All task checkboxes ticked
 - Full test suite green
 - No stray debug prints / commented code
-- Branch ready for `/nedflow:review <base-branch> <slug>`
+- Work ready for `/nedflow:review <base> <slug>`
 ````
 
 ## Commit subjects

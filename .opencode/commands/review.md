@@ -1,5 +1,5 @@
 ---
-description: Phase 4 - parallel multi-angle review (security, refactor, bugs) of the diff vs a base branch, aggregated report with severity
+description: Phase 4 - parallel multi-angle review (security, refactor, bugs) of the diff vs a base, aggregated report with severity
 agent: build
 ---
 
@@ -11,7 +11,7 @@ Spawn three review subagents in parallel. Aggregate findings by severity into `.
 
 ## Input
 
-`$ARGUMENTS` - base branch (required, for example `main` or `origin/develop`), optionally followed by the task slug. No default for the base branch - user must specify.
+`$ARGUMENTS` - base (required): a branch, for example `main` or `origin/develop`, or the commit just before the work. Optionally followed by the task slug. No default for the base - user must specify.
 
 If missing: ask the user once, then abort if still missing. Do not assume.
 
@@ -19,7 +19,9 @@ If missing: ask the user once, then abort if still missing. Do not assume.
 
 1. **Resolve scope**:
    - Current branch: `git rev-parse --abbrev-ref HEAD`
-   - Diff range: `<base>...HEAD`
+   - Diff range: `<base>...HEAD`, except:
+     - `<base>..HEAD` when the repository's instructions (`AGENTS.md`, `CLAUDE.md`) ask for a two-dot comparison with this base (squash merges). Changes made only on the base then look like removals: list them with `git log HEAD..<base> --oneline`.
+     - when the range is empty because the work was committed on the base branch itself: use the parent of the plan's earliest commit as the base, or ask which commit comes just before the work.
    - Verify base exists: `git rev-parse --verify <base>` - abort with message if it fails.
    - Task slug: the one given in `$ARGUMENTS`; otherwise the slug of the most recent plan in `.claude/plans/` whose `**Commit:**` subjects appear in `git log <base>..HEAD --oneline`; otherwise 3-5 words from the commits, lowercase kebab-case.
 2. **Track progress:** call `todowrite` with three entries: `security review`, `refactor review`, `bug hunt`. All start `status: pending`.
@@ -34,9 +36,11 @@ If missing: ask the user once, then abort if still missing. Do not assume.
    Review the diff of the current branch vs base `<base>`.
 
    Commands to run:
-   - git diff <base>...HEAD
-   - git diff <base>...HEAD --stat
+   - git diff <range>
+   - git diff <range> --stat
    - git log <base>..HEAD --oneline
+
+   Commits only on the base (skip the removals they cause): <list, or "none">
 
    Focus: <security | refactor | bugs> only. Do NOT comment on other categories.
 

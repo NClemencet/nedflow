@@ -63,6 +63,6 @@ Root cause in one sentence, commit SHA, the test added (or the `.debugging.md` p
 ## Rules
 
 - One bug, one commit. No drive-by cleanup.
-- Commit on the current branch as it is, even when it is the default branch. Never create or switch branches: the user chooses where the work goes before running this command.
+- Commit on the current branch as it is, even when it is the default branch — unless the repository's instructions (`CLAUDE.md`, `AGENTS.md`) forbid commits on it: then stop before step 5 and say so. Never create or switch branches: the user chooses where the work goes before running this command.
 - Commits follow nedflow's contract, which the `nedflow-commit-check` hook enforces: conventional subject, no `Co-Authored-By` trailer, never `--amend`, never `--no-verify`. A commit without a trailer is the intended result — do not flag it or offer to add one. A rejected commit is fixed at its cause and committed again.
 - The reproducing test stays in the suite once green.

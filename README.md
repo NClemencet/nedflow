@@ -19,7 +19,7 @@ In Claude Code the phases are namespaced: `/nedflow:brainstorm`, `/nedflow:plan`
 | `/brainstorm <idea>` | 1 | 2-3 proposals, trade-offs, user picks. Writes `.claude/plans/<date>-<slug>.brainstorm.md`. |
 | `/plan <slug>` | 2 | Executable TDD plan at `.claude/plans/<date>-<slug>.md`. |
 | `/tdd <plan>` | 3 | Runs the whole plan without pausing: one `tdd-executor` sub-agent and one atomic commit per task, each verified in git. Stops only on a blocker. |
-| `/review <base-branch> [slug]` | 4 | Spawns 3 reviewers in parallel, checks their CRITICAL/HIGH findings against the code, writes `.claude/reviews/<date>-<slug>.md`. |
+| `/review <base> [slug]` | 4 | Spawns 3 reviewers in parallel, checks their CRITICAL/HIGH findings against the code, writes `.claude/reviews/<date>-<slug>.md`. |
 | `/debugging <bug>` | — | Investigate → failing unit test → fix via `tdd-executor` → commit. |
 
 The slug chosen at `/brainstorm` names the task through the whole pipeline: the brainstorm note, the plan and the review report all carry it, so several tasks on one branch on the same day never share a file name. `/review` finds the slug on its own (from the plan whose commits are in the diff) when it is not given. Existing artifacts are never overwritten — a second review of the same task that day is written to `<date>-<slug>-2.md`.
@@ -33,7 +33,7 @@ The slug chosen at `/brainstorm` names the task through the whole pipeline: the 
 | `refactor-reviewer` | Diff scan: dead code, duplication, naming | read-only + bash |
 | `bug-hunter` | Diff scan: logic bugs, edge cases, coverage | read-only + bash |
 
-In Codex, the review helpers are also packaged as skills so `nedflow review <base-branch>` can load them through the Codex plugin manifest:
+In Codex, the review helpers are also packaged as skills so `nedflow review <base>` can load them through the Codex plugin manifest:
 
 - `security-reviewer`
 - `refactor-reviewer`
@@ -83,7 +83,7 @@ The Codex entrypoint is the `nedflow` skill. Ask Codex for any phase with:
 nedflow brainstorm <feature idea>
 nedflow plan <slug or feature>
 nedflow tdd <plan path or slug>
-nedflow review <base-branch> [slug]
+nedflow review <base> [slug]
 nedflow debugging <bug description>
 ```
 
@@ -197,7 +197,8 @@ claude plugin eval . --scaffold --allow-tools Bash Write --judge-model sonnet --
 - **Sub-agent per TDD task.** Each task runs in a fresh context - atomic commits, bounded blast radius, no context pollution. The orchestrator only dispatches and verifies in git.
 - **Parallel review.** Security / refactor / bugs run in one round-trip. Severity-tagged findings are verified, then merged into one report.
 - **`/debugging` skips brainstorm/plan.** Bugs don't need 3 approaches - they need a failing test and a fix.
-- **Your branch, your call.** `/tdd` and `/debugging` commit on the branch you are on, including the default branch, and never create or switch one.
+- **Your branch, your call.** `/tdd` and `/debugging` commit on the branch you are on, including the default branch, and never create or switch one. If your `CLAUDE.md` or `AGENTS.md` forbids commits on that branch, they stop and say so.
+- **The base is a branch or a commit.** `/review` compares with three dots, or two when your project instructions ask for it (squash merges). For work committed directly on a long-lived branch, pass the commit just before it: `/tdd` prints that command when it ends.
 - **No hidden state.** Brainstorm notes, plans and review reports are plain files under `.claude/`. They stay local: nedflow never stages or commits them.
 
 Non-goals: blocking pre-commit gates, automatic phase progression, and language-specific best-practice skills (those belong in each project's `CLAUDE.md`).

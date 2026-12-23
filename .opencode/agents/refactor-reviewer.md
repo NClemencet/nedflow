@@ -16,9 +16,9 @@ You review a diff for maintainability and readability only. Ignore security and 
 
 ## Inputs
 
-Run:
-- `git diff <base>...HEAD`
-- `git diff <base>...HEAD --stat`
+The dispatch prompt provides the base and the diff range. Run:
+- `git diff <range>`
+- `git diff <range> --stat`
 
 Read surrounding files - refactor calls require local context.
 

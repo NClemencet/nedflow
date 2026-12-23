@@ -16,9 +16,9 @@ You review a diff from a security standpoint only. Ignore style, refactoring, an
 
 ## Inputs
 
-Dispatch prompt provides the base branch. Run:
-- `git diff <base>...HEAD`
-- `git diff <base>...HEAD --stat`
+The dispatch prompt provides the base and the diff range. Run:
+- `git diff <range>`
+- `git diff <range> --stat`
 - `git log <base>..HEAD --oneline`
 
 Read files as needed to confirm context (a snippet alone can mislead).

@@ -63,12 +63,14 @@ Claude Code auto-discovers `commands/`, `agents/`, `skills/`, `hooks/hooks.json`
 - No task tools: `TaskCreate` / `TaskUpdate` / `TodoWrite` are only provided by default up to Opus 4.7 / Sonnet 4.6, so no prompt may depend on them. In `/tdd` the commits are the progress record (one per task); the plan's checkboxes are ticked once, when the run ends, and a later run skips tasks that are ticked or whose commit subject is already in `git log`. (OpenCode still uses `todowrite`.)
 - Writes under a project's `.claude/` are a protected path: Claude Code prompts for them in default and acceptEdits modes, and allow rules cannot pre-approve them. A phase therefore writes its artifact as its last action — never in the middle of unattended work.
 - Sub-agents may run in the background: an orchestrating prompt must say to wait for the agent's report before the next step.
-- The user owns the branch: `/tdd`, `/debugging` and `tdd-executor` commit on the current branch and never create or switch one. They say so explicitly, because Claude Code's default is to branch first when on the default branch.
+- The user owns the branch: `/tdd`, `/debugging` and `tdd-executor` commit on the current branch and never create or switch one. They say so explicitly, because Claude Code's default is to branch first when on the default branch. The consumer repository's own rules come first: if they forbid commits on the current branch, the command stops.
+- The explorer locates, the main thread judges: phase prompts tell it to read the code its decision depends on, without a cap on the number of reads.
+- `/review` alone resolves the diff range (three dots, two dots for squash-merged bases, the parent of the first task commit for work committed on the base itself) and passes it to the reviewers, which never build their own.
 
 ### Sub-agent contracts
 
 - **`tdd-executor`**: receives plan path + task number (from `/tdd`) or a self-contained fix brief (from `/debugging`, or `/tdd` repairing a bad commit); writes a failing test, implements minimally, runs full suite, commits atomically. Returns ≤150 words + commit SHA. Retries 2× on lint/test failure, then reports a blocker without committing. Never amends; never touches the plan file. Self-contained: it does not load the `test-driven-development` skill.
-- **`security-reviewer` / `refactor-reviewer` / `bug-hunter`**: each receives a base branch, scans the diff independently for its own category, returns `- [SEVERITY] path:line — problem → fix` or `NO FINDINGS`. Spawned in parallel by `/review`, which then checks every CRITICAL/HIGH finding against the code before writing the report.
+- **`security-reviewer` / `refactor-reviewer` / `bug-hunter`**: each receives a base and a diff range, scans the diff independently for its own category, returns `- [SEVERITY] path:line — problem → fix` or `NO FINDINGS`. Spawned in parallel by `/review`, which then checks every CRITICAL/HIGH finding against the code before writing the report.
 
 ### Artifacts (written into consumer repos, not here)
 
@@ -79,7 +81,7 @@ Claude Code auto-discovers `commands/`, `agents/`, `skills/`, `hooks/hooks.json`
 .claude/reviews/YYYY-MM-DD-<slug>.md             ← /review aggregation
 ```
 
-The slug is the task's identity, and every artifact carries it. `/brainstorm` creates it and checks that it is unused in `.claude/plans/`; `/plan` reuses it; `/tdd` hands it on (`/nedflow:review <base-branch> <slug>`); `/review` takes it as an optional second argument and otherwise falls back to the plan whose commit subjects are in the diff. A branch name is not a task — a long-lived branch such as `dev` carries many — so no artifact is named after the branch.
+The slug is the task's identity, and every artifact carries it. `/brainstorm` creates it and checks that it is unused in `.claude/plans/`; `/plan` reuses it; `/tdd` hands it on (`/nedflow:review <base> <slug>`); `/review` takes it as an optional second argument and otherwise falls back to the plan whose commit subjects are in the diff. A branch name is not a task — a long-lived branch such as `dev` carries many — so no artifact is named after the branch.
 
 No phase overwrites an existing artifact: `.claude/` is rarely committed, so a replaced file is lost. A taken name gets a more specific slug (brainstorm, debugging note) or a `-2`, `-3` suffix (review report). The one exception is `/plan` replacing its own earlier draft, after reading it, when none of its tasks has run.
 

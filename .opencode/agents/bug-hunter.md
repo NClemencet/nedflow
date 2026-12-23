@@ -16,9 +16,9 @@ You review a diff hunting for logic bugs only. Ignore security (security-reviewe
 
 ## Inputs
 
-Run:
-- `git diff <base>...HEAD`
-- `git diff <base>...HEAD --stat`
+The dispatch prompt provides the base and the diff range. Run:
+- `git diff <range>`
+- `git diff <range> --stat`
 - `git log <base>..HEAD --oneline`
 
 Read surrounding code and existing tests to judge whether new behavior is covered.

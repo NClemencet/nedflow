@@ -12,10 +12,10 @@ Review a diff from a security standpoint only. Ignore style, refactoring, and no
 
 ## Inputs
 
-The caller provides a base branch. Run:
+The caller provides a base and a diff range (`<base>...HEAD` unless told otherwise). Run:
 
-- `git diff <base>...HEAD`
-- `git diff <base>...HEAD --stat`
+- `git diff <range>`
+- `git diff <range> --stat`
 - `git log <base>..HEAD --oneline`
 
 Read files as needed to confirm context. A diff snippet can mislead.

@@ -48,7 +48,7 @@ Dispatch each plan task to a fresh `tdd-executor` subagent. One task -> one comm
 5. **End (all tracker entries completed)**:
    1. Optionally tick every `- [ ]` -> `- [x]` in the local plan file.
    2. Do not stage or commit the plan file; `.claude/` may be gitignored by the consumer repository.
-   3. Suggest `/review <base-branch>`.
+   3. Suggest `/review <base>`, where `<base>` is the short SHA of the parent of the plan's earliest task commit.
 
 ## Hard rules
 

@@ -52,10 +52,10 @@ Running this command is the go-ahead for the whole plan: between tasks, do not p
 Whether every task is done or the run stopped early:
 
 1. **Tick the plan**: with the `Edit` tool (not a shell command), turn `- [ ]` into `- [x]` in the plan file for the tasks whose commit you verified, so that a later run resumes in the right place. If the edit is refused, say so and move on — the commits are enough to resume.
-2. **Report** one line per task (number, title, short SHA or "not run"), then every deviation the executors reported. If all tasks are done, name the next phase: `/nedflow:review <base-branch> <slug>`, with the plan's slug filled in (its file name without the date and `.md`) so that the review report is filed under this task.
+2. **Report** one line per task (number, title, short SHA or "not run"), then every deviation the executors reported. If all tasks are done, name the next phase: `/nedflow:review <base> <slug>`, with both filled in. The base is the short SHA of the parent of the plan's earliest task commit: the review then covers this task and nothing else, even when the work was committed directly on a long-lived branch. The slug is the plan's file name without the date and `.md`, so that the report is filed under this task.
 
 ## Rules
 
-- Commit on the current branch as it is, even when it is the default branch. Never create or switch branches: the user chooses where the work goes before running this command.
+- Commit on the current branch as it is, even when it is the default branch — unless the repository's instructions (`CLAUDE.md`, `AGENTS.md`) forbid commits on it: then stop before the first task and say so. Never create or switch branches: the user chooses where the work goes before running this command.
 - The only file you edit is the plan, once, at the end. It stays local — never stage or commit it (`.claude/` is often gitignored).
 - Commits follow nedflow's contract, which the `nedflow-commit-check` hook enforces: conventional subject, no `Co-Authored-By` trailer, never `--amend`, never `--no-verify`. A commit without a trailer is the intended result — do not flag it or offer to add one. A rejected commit is fixed at its cause and committed again.

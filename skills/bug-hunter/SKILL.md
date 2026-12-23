@@ -12,10 +12,10 @@ Review a diff for logic bugs only. Ignore security and style issues.
 
 ## Inputs
 
-The caller provides a base branch. Run:
+The caller provides a base and a diff range (`<base>...HEAD` unless told otherwise). Run:
 
-- `git diff <base>...HEAD`
-- `git diff <base>...HEAD --stat`
+- `git diff <range>`
+- `git diff <range> --stat`
 - `git log <base>..HEAD --oneline`
 
 Read surrounding code and existing tests to judge whether new behavior is covered.

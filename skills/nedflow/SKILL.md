@@ -23,7 +23,7 @@ Use this skill as the Codex-native orchestration layer. The existing `brainstorm
 - `/brainstorm <idea>` or `nedflow brainstorm <idea>`: run Phase 1.
 - `/plan <slug-or-feature>` or `nedflow plan <slug-or-feature>`: run Phase 2.
 - `/tdd <plan-path-or-slug>` or `nedflow tdd <plan-path-or-slug>`: run Phase 3.
-- `/review <base-branch>` or `nedflow review <base-branch>`: run Phase 4.
+- `/review <base>` or `nedflow review <base>`: run Phase 4.
 - `/debugging <bug>` or `nedflow debugging <bug>`: run the debugging shortcut.
 
 If the user asks for "nedflow" without naming a phase, infer the phase from context. If no phase is clear, ask which phase they want.
@@ -123,7 +123,7 @@ Protocol:
 - All task checkboxes ticked
 - Full relevant suite green
 - No stray debug prints or unrelated edits
-- Branch ready for `nedflow review <base-branch>`
+- Work ready for `nedflow review <base>`
 ```
 
 Exit with the plan path and suggest:
@@ -159,7 +159,7 @@ Protocol:
 5. After all tasks are complete:
    - Optionally tick the plan checkboxes in the local plan file.
    - Do not stage or commit the plan file; `.codex/nedflow/` and `.claude/` may be gitignored by the consumer repository.
-   - Suggest `nedflow review <base-branch>`.
+   - Suggest `nedflow review <base>`, where `<base>` is the short SHA of the parent of the plan's earliest task commit.
 
 If Codex sub-agents are available and the user asked for the nedflow TDD workflow, each plan task may be delegated to a fresh worker. The worker prompt must include the absolute plan path, task number, red/green/verify/commit rules, and the requirement to avoid staging the plan file.
 
@@ -171,14 +171,14 @@ Announce:
 **[nedflow:review] Phase 4: Review**
 ```
 
-Input is a required base branch, for example `main` or `origin/main`. Do not assume a default.
+Input is a required base: a branch, for example `main` or `origin/main`, or the commit just before the work. Do not assume a default.
 
 Protocol:
 
 1. Resolve:
    - Current branch: `git rev-parse --abbrev-ref HEAD`
    - Base validity: `git rev-parse --verify <base>`
-   - Diff range: `<base>...HEAD`
+   - Diff range: `<base>...HEAD`. Use `<base>..HEAD` when the repository's instructions (`AGENTS.md`) ask for a two-dot comparison with this base, and ignore the removals caused by commits made only on the base (`git log HEAD..<base> --oneline`). If the range is empty because the work was committed on the base branch itself, use the parent of the plan's earliest commit as the base, or ask for it.
 2. Review the diff from three angles, using the matching Codex reviewer skills when they are available:
    - `security-reviewer`: secrets, injection, auth, crypto, path traversal, unsafe deserialization.
    - `refactor-reviewer`: dead code, duplication, naming, stray debug, over-abstraction.
@@ -203,7 +203,7 @@ NO FINDINGS
 .codex/nedflow/reviews/YYYY-MM-DD-<slug>.md
 ```
 
-`<slug>` is the task under review: the slug given after the base branch, otherwise the slug of the most recent plan whose commit subjects appear in `git log <base>..HEAD --oneline`, otherwise 3-5 words from the commits. Never overwrite an existing report: if the name is taken, append `-2`, `-3`, ...
+`<slug>` is the task under review: the slug given after the base, otherwise the slug of the most recent plan whose commit subjects appear in `git log <base>..HEAD --oneline`, otherwise 3-5 words from the commits. Never overwrite an existing report: if the name is taken, append `-2`, `-3`, ...
 
 Report format:
 

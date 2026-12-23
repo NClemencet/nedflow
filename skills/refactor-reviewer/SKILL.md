@@ -12,10 +12,10 @@ Review a diff for maintainability and readability only. Ignore security and logi
 
 ## Inputs
 
-The caller provides a base branch. Run:
+The caller provides a base and a diff range (`<base>...HEAD` unless told otherwise). Run:
 
-- `git diff <base>...HEAD`
-- `git diff <base>...HEAD --stat`
+- `git diff <range>`
+- `git diff <range> --stat`
 
 Read surrounding files. Refactor calls require local context.
 
