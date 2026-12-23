@@ -1,6 +1,6 @@
 {
   "name": "nedflow",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Lightweight workflow plugin: brainstorm, plan, TDD via sub-agents, parallel multi-angle review, and targeted debugging.",
   "author": {
     "name": "Nicolas Clemencet"
